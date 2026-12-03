@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assignment 5 - Spirograph</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f5f5f5;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h2 {
+      color: #333;
+    }
+
+    button {
+      padding: 12px 22px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 10px 0 20px;
+    }
+
+    canvas {
+      display: block;
+      background: white;
+      border: 1px solid #888;
+      margin: 0 auto;
+      width: min(600px, 95%);
+      height: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Spirograph</h2>
+
+  <button id="startButton">Start Spirograph</button>
+
+  <canvas id="spiroCanvas" width="600" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById("spiroCanvas");
+    const ctx = canvas.getContext("2d");
+    const button = document.getElementById("startButton");
+
+    let animationId = null;
+
+    button.addEventListener("click", drawSpirograph);
+
+    function drawSpirograph() {
+      if (animationId !== null) {
+        cancelAnimationFrame(animationId);
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const R = 135;
+      const r = 55;
+      const O = 70;
+
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+
+      let t = 0;
+      const maxT = Math.PI * 2 * 55;
+      const step = 0.05;
+
+      ctx.strokeStyle = "#00897b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+
+      function getPoint(angle) {
+        const x = (R + r) * Math.cos(angle)
+          - (r + O) * Math.cos(((R + r) / r) * angle);
+
+        const y = (R + r) * Math.sin(angle)
+          - (r + O) * Math.sin(((R + r) / r) * angle);
+
+        return {
+          x: centerX + x,
+          y: centerY + y
+        };
+      }
+
+      const start = getPoint(0);
+      ctx.moveTo(start.x, start.y);
+
+      function animate() {
+        let segments = 0;
+
+        while (segments < 25 && t < maxT) {
+          t += step;
+          const point = getPoint(t);
+          ctx.lineTo(point.x, point.y);
+          segments++;
+        }
+
+        ctx.stroke();
+
+        if (t < maxT) {
+          animationId = requestAnimationFrame(animate);
+        } else {
+          animationId = null;
+        }
+      }
+
+      animationId = requestAnimationFrame(animate);
+    }
+  </script>
+
+</body>
+</html>
