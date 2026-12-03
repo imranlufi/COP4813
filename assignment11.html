@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assignment 11 | IT Course Advisor</title>
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color:#24334a;background:#f2f5fa}*{box-sizing:border-box}body{margin:0}header{background:#27446d;color:white;padding:25px max(20px,calc((100vw - 1050px)/2))}header h1{margin:0 0 6px}header p{margin:0}main{max-width:1050px;margin:25px auto;padding:0 16px}.intro,.panel{background:white;border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 2px 12px #1c355014}.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center}input[type=search],select{padding:10px;border:1px solid #b5c3d5;border-radius:8px;font:inherit;max-width:100%}input[type=search]{flex:1;min-width:190px}button{background:#285e99;color:white;border:0;border-radius:7px;padding:9px 13px;cursor:pointer;font:inherit}button:hover{background:#194773}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #efaa35;outline-offset:2px}.secondary{background:#e6edf5;color:#203c5b}.secondary:hover{background:#d2dfed}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}.course{border:1px solid #d8e1eb;border-radius:10px;padding:16px;background:#fff}.course h3{margin:0 0 5px}.muted{color:#53677c}.course p{margin:8px 0}.tag{display:inline-block;padding:4px 9px;border-radius:12px;background:#e5edf7;font-size:.83rem;font-weight:650}.tag.ready{background:#d9f3e3;color:#155b34}.tag.locked{background:#fff0d5;color:#7b4900}.tag.done{background:#e9e5fb;color:#4b3788}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.summary{display:flex;gap:18px;flex-wrap:wrap;font-weight:650}.plan li{margin:9px 0}.note{border-left:4px solid #d9a243;padding-left:12px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}footer{text-align:center;padding:25px}a{color:#245d96}@media(max-width:550px){header{padding:22px 16px}.panel,.intro{padding:15px}}
+</style>
+</head>
+<body>
+<header><h1>IT Course Advisor</h1><p>COP4813 Assignment 11 — Dynamic Objects</p></header>
+<main>
+<section class="intro"><h2>Plan your next courses</h2><p>Mark the courses you've completed, then see what you can take next. Add eligible classes to your plan and review the prerequisite rules.</p><p class="note"><strong>Class project:</strong> These are illustrative IT courses and prerequisite relationships, not an official Daytona State College catalog or degree audit. Confirm real requirements with an academic advisor.</p><a href="assignments.html">← Back to Assignments</a></section>
+<section class="panel"><h2>Course explorer</h2><div class="controls"><label class="sr-only" for="search">Search courses</label><input id="search" type="search" placeholder="Search by course code or name"><label for="filter">Show:</label><select id="filter"><option value="all">All courses</option><option value="ready">Eligible now</option><option value="locked">Prerequisites missing</option><option value="done">Completed</option></select><button id="reset" class="secondary">Reset selections</button></div><p class="summary" id="summary" aria-live="polite"></p><div id="courses" class="grid"></div></section>
+<section class="panel"><h2>My course plan</h2><p class="muted">You can only add courses whose prerequisites are satisfied by completed courses. Planned courses do not count as completed prerequisites.</p><ol id="plan" class="plan"></ol><p id="planEmpty">No courses added yet.</p><button id="clearPlan" class="secondary">Clear plan</button></section>
+<section class="panel"><h2>How prerequisite rules work</h2><p><strong>AND:</strong> You must complete every required course. <strong>OR:</strong> You may complete any one course from the group. Some classes use both types together.</p><p>Course cards, buttons, status labels, and the plan are created dynamically from the JSON data using JavaScript.</p></section>
+</main><footer>© 2026 | COP4813 Web Systems I</footer>
+<script type="application/json" id="courseData">
+{
+ "program":"Illustrative IT Course Planner",
+ "courses":[
+  {"id":"CGS1060","title":"Introduction to Computers","credits":3,"description":"Computer concepts, software, and digital skills.","prerequisites":{"all":[],"any":[]}},
+  {"id":"COP1000","title":"Introduction to Programming","credits":3,"description":"Programming logic and problem solving.","prerequisites":{"all":[],"any":[]}},
+  {"id":"COP2800","title":"Java Programming","credits":3,"description":"Write and test Java applications.","prerequisites":{"all":["COP1000"],"any":[]}},
+  {"id":"COP2001","title":"Programming Fundamentals","credits":3,"description":"Alternative introductory programming pathway.","prerequisites":{"all":["COP1000"],"any":[]}},
+  {"id":"COP3530","title":"Data Structures","credits":3,"description":"Lists, trees, algorithms, and data organization.","prerequisites":{"all":[],"any":["COP2800","COP2001"]}},
+  {"id":"CIS2321","title":"Systems Analysis","credits":3,"description":"Analyze requirements and design systems.","prerequisites":{"all":["CGS1060"],"any":[]}},
+  {"id":"COP4813","title":"Web Systems I","credits":3,"description":"Build interactive websites with JavaScript.","prerequisites":{"all":["CGS1060"],"any":["COP2800","COP2001"]}},
+  {"id":"COP4708","title":"Applied Database","credits":3,"description":"Relational databases and queries.","prerequisites":{"all":["CGS1060"],"any":[]}},
+  {"id":"CIS4900","title":"IT Capstone","credits":3,"description":"Combine technical skills in a final project.","prerequisites":{"all":["COP4813","COP4708"],"any":["COP3530","CIS2321"]}}
+ ]
+}
+</script>
+<script>
+'use strict';
+const catalog=JSON.parse(document.getElementById('courseData').textContent);
+const courses=catalog.courses;
+const byId=new Map(courses.map(c=>[c.id,c]));
+const completed=new Set();
+const planned=new Set();
+const $=id=>document.getElementById(id);
+function missing(course){const {all,any}=course.prerequisites;const absent=all.filter(id=>!completed.has(id));if(any.length&&!any.some(id=>completed.has(id)))absent.push('One of: '+any.join(' OR '));return absent;}
+function status(course){if(completed.has(course.id))return 'done';return missing(course).length?'locked':'ready';}
+function prerequisiteText(course){const {all,any}=course.prerequisites;const parts=[];if(all.length)parts.push('All: '+all.join(' AND '));if(any.length)parts.push('One of: '+any.join(' OR '));return parts.join(' | ')||'None';}
+function make(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;}
+function makeButton(text,action,secondary=false){const button=make('button',text,secondary?'secondary':'');button.type='button';button.addEventListener('click',action);return button;}
+function toggleCompleted(id){if(completed.has(id)){completed.delete(id);}else{completed.add(id);planned.delete(id);}for(const course of courses){if(planned.has(course.id)&&status(course)!=='ready')planned.delete(course.id);}render();}
+function togglePlan(id){if(planned.has(id))planned.delete(id);else if(status(byId.get(id))==='ready')planned.add(id);render();}
+function render(){const search=$('search').value.trim().toLowerCase();const filter=$('filter').value;const container=$('courses');container.replaceChildren();let visible=0;
+ for(const course of courses){const st=status(course);if(filter!=='all'&&st!==filter)continue;if(!(course.id+' '+course.title+' '+course.description).toLowerCase().includes(search))continue;visible++;
+ const card=make('article',undefined,'course');const heading=make('h3',course.id+' — '+course.title);const badge=make('span',st==='done'?'Completed':st==='ready'?'Eligible now':'Prerequisites missing','tag '+st);const desc=make('p',course.description);const credits=make('p',course.credits+' credits','muted');const prereq=make('p','Prerequisites: '+prerequisiteText(course),'muted');card.append(heading,badge,desc,credits,prereq);
+ const absent=missing(course);if(st==='locked')card.append(make('p','Still needed: '+absent.join('; ')));
+ const actions=make('div',undefined,'actions');actions.append(makeButton(st==='done'?'Undo completed':'Mark completed',()=>toggleCompleted(course.id),true));if(st==='ready')actions.append(makeButton(planned.has(course.id)?'Remove from plan':'Add to plan',()=>togglePlan(course.id)));card.append(actions);container.append(card);
+ }
+ if(!visible)container.append(make('p','No courses match your search or filter.'));
+ const ready=courses.filter(c=>status(c)==='ready').length;
+ $('summary').textContent=`${completed.size} completed · ${ready} eligible now · ${planned.size} planned`;
+ const list=$('plan');list.replaceChildren();for(const id of planned){const c=byId.get(id);const li=make('li',c.id+' — '+c.title+' ('+c.credits+' credits) ');li.append(makeButton('Remove',()=>togglePlan(id),true));list.append(li);} $('planEmpty').hidden=planned.size>0;
+}
+$('search').addEventListener('input',render);$('filter').addEventListener('change',render);
+$('reset').addEventListener('click',()=>{completed.clear();planned.clear();$('search').value='';$('filter').value='all';render();});
+$('clearPlan').addEventListener('click',()=>{planned.clear();render();});
+render();
+</script>
+</body>
+</html>
