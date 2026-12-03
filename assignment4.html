@@ -1,0 +1,373 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+    <title>Assignment 4 - Projectile Motion Calculator</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5fa;
+            color: #243247;
+            margin: 0;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,.1);
+        }
+
+        h1, h2 {
+            color: #244a78;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .intro {
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .inputs {
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fit, minmax(190px, 1fr)
+            );
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 1px solid #bbc8d8;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+
+        button {
+            background: #244a78;
+            color: white;
+            border: none;
+            padding: 13px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #37689e;
+        }
+
+        .results {
+            background: #edf4fc;
+            padding: 20px;
+            margin-top: 25px;
+            border-radius: 8px;
+        }
+
+        .chart-box {
+            height: 350px;
+            margin-top: 25px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 11px;
+            border-bottom: 1px solid #ddd;
+            text-align: center;
+        }
+
+        th {
+            background: #244a78;
+            color: white;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 25px;
+        }
+
+        #error {
+            color: #b42318;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+<main class="container">
+
+    <h1>Projectile Motion Calculator</h1>
+
+    <p class="intro">
+        Assignment 4 - Creating Plots
+        <br>
+        This calculator uses physics and JavaScript
+        to show how the height of a launched object
+        changes over time.
+    </p>
+
+    <h2>Enter Your Values</h2>
+
+    <div class="inputs">
+        <div>
+            <label for="velocity">
+                Initial Velocity (m/s)
+            </label>
+            <input type="number" id="velocity"
+                   value="20" min="0.1" step="any">
+        </div>
+
+        <div>
+            <label for="angle">
+                Launch Angle (degrees)
+            </label>
+            <input type="number" id="angle"
+                   value="45" min="1" max="89"
+                   step="any">
+        </div>
+
+        <div>
+            <label for="gravity">
+                Gravity (m/s²)
+            </label>
+            <input type="number" id="gravity"
+                   value="9.81" min="0.1"
+                   step="any">
+        </div>
+    </div>
+
+    <button id="calculateButton">
+        Calculate and Plot
+    </button>
+
+    <p id="error" role="alert"></p>
+
+    <div class="results">
+        <h2>Calculation Results</h2>
+        <p id="maxHeight"></p>
+        <p id="flightTime"></p>
+        <p id="range"></p>
+    </div>
+
+    <h2>Height vs. Time</h2>
+
+    <div class="chart-box">
+        <canvas id="motionChart"
+                role="img"
+                aria-label="Line graph showing projectile height over time">
+        </canvas>
+    </div>
+
+    <h2>Calculated Values</h2>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Time (seconds)</th>
+                    <th>Height (meters)</th>
+                </tr>
+            </thead>
+            <tbody id="valuesTable"></tbody>
+        </table>
+    </div>
+
+    <a class="back" href="assignments.html">
+        Back to Assignments
+    </a>
+
+</main>
+
+<script>
+"use strict";
+
+let motionChart = null;
+
+function calculateMotion() {
+    const velocity = Number(
+        document.getElementById("velocity").value
+    );
+
+    const angle = Number(
+        document.getElementById("angle").value
+    );
+
+    const gravity = Number(
+        document.getElementById("gravity").value
+    );
+
+    const error = document.getElementById("error");
+
+    const fields = ["velocity", "angle", "gravity"];
+
+    if (fields.some(id =>
+        document.getElementById(id).value.trim() === ""
+    ) ||
+        !Number.isFinite(velocity) ||
+        !Number.isFinite(angle) ||
+        !Number.isFinite(gravity) ||
+        velocity <= 0 ||
+        angle <= 0 ||
+        angle >= 90 ||
+        gravity <= 0) {
+
+        error.textContent =
+            "Enter a positive velocity and gravity, " +
+            "and an angle between 0 and 90 degrees.";
+
+        return;
+    }
+
+    error.textContent = "";
+
+    const radians = angle * Math.PI / 180;
+
+    const verticalVelocity =
+        velocity * Math.sin(radians);
+
+    const horizontalVelocity =
+        velocity * Math.cos(radians);
+
+    const flightTime =
+        (2 * verticalVelocity) / gravity;
+
+    const maxHeight =
+        (verticalVelocity ** 2) / (2 * gravity);
+
+    const range =
+        horizontalVelocity * flightTime;
+
+    document.getElementById("maxHeight").textContent =
+        "Maximum Height: " +
+        maxHeight.toFixed(2) + " meters";
+
+    document.getElementById("flightTime").textContent =
+        "Total Flight Time: " +
+        flightTime.toFixed(2) + " seconds";
+
+    document.getElementById("range").textContent =
+        "Horizontal Distance: " +
+        range.toFixed(2) + " meters";
+
+    const points = [];
+    const table = document.getElementById("valuesTable");
+
+    table.innerHTML = "";
+
+    for (let i = 0; i <= 40; i++) {
+        const t = flightTime * i / 40;
+
+        const height = Math.max(
+            0,
+            verticalVelocity * t -
+            0.5 * gravity * t * t
+        );
+
+        points.push({
+            x: t,
+            y: height
+        });
+
+        if (i % 4 === 0) {
+            const row = document.createElement("tr");
+
+            const timeCell = document.createElement("td");
+            timeCell.textContent = t.toFixed(2);
+
+            const heightCell = document.createElement("td");
+            heightCell.textContent = height.toFixed(2);
+
+            row.append(timeCell, heightCell);
+            table.appendChild(row);
+        }
+    }
+
+    if (motionChart) {
+        motionChart.destroy();
+    }
+
+    motionChart = new Chart(
+        document.getElementById("motionChart"),
+        {
+            type: "line",
+            data: {
+                datasets: [{
+                    label: "Projectile Height",
+                    data: points,
+                    borderColor: "#2868a0",
+                    backgroundColor: "rgba(40,104,160,0.1)",
+                    borderWidth: 3,
+                    pointRadius: 2,
+                    tension: 0,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: "Projectile Height Over Time"
+                    }
+                },
+                scales: {
+                    x: {
+                        type: "linear",
+                        title: {
+                            display: true,
+                            text: "Time (seconds)"
+                        },
+                        min: 0
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: "Height (meters)"
+                        },
+                        min: 0
+                    }
+                }
+            }
+        }
+    );
+}
+
+document.getElementById("calculateButton")
+    .addEventListener("click", calculateMotion);
+
+calculateMotion();
+</script>
+
+</body>
+</html>
