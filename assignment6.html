@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignment 6 - JSON Video Game Collection</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6fa;
+            color: #222;
+            margin: 0;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #244a78;
+            text-align: center;
+        }
+
+        p {
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+        }
+
+        th {
+            background-color: #244a78;
+            color: white;
+            padding: 14px;
+            text-align: left;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f0f4f9;
+        }
+
+        tr:hover {
+            background-color: #e2edfa;
+        }
+
+        #status {
+            margin-top: 15px;
+            color: #555;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="container">
+
+        <h1>My Retro Video Game Collection</h1>
+
+        <p>
+            For Assignment 6, I created a video game collection
+            using JSON and JavaScript. The game information is
+            stored in an external JSON file and displayed
+            automatically in the table below.
+        </p>
+
+        <p id="status" role="status">Loading video games...</p>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Game Title</th>
+                        <th>Release Year</th>
+                        <th>Genre</th>
+                        <th>Platform</th>
+                    </tr>
+                </thead>
+
+                <tbody id="gameTable"></tbody>
+            </table>
+        </div>
+
+        <a class="back-link" href="assignments.html">
+            Back to Assignments
+        </a>
+
+    </main>
+
+    <script>
+        async function loadGames() {
+            const table = document.getElementById("gameTable");
+            const status = document.getElementById("status");
+
+            try {
+                const response = await fetch("games.json");
+
+                if (!response.ok) {
+                    throw new Error("Unable to load games.json");
+                }
+
+                const data = await response.json();
+
+                const games = Array.isArray(data)
+                    ? data
+                    : data.games;
+
+                if (!Array.isArray(games)) {
+                    throw new Error("Unexpected JSON structure");
+                }
+
+                table.innerHTML = "";
+
+                games.forEach(game => {
+                    const row = document.createElement("tr");
+
+                    const values = [
+                        game.title ?? game.name ?? "",
+                        game.year ?? game.releaseYear ?? "",
+                        game.genre ?? "",
+                        game.platform ?? ""
+                    ];
+
+                    values.forEach(value => {
+                        const cell = document.createElement("td");
+                        cell.textContent = Array.isArray(value)
+                            ? value.join(", ")
+                            : String(value);
+                        row.appendChild(cell);
+                    });
+
+                    table.appendChild(row);
+                });
+
+                status.textContent =
+                    games.length + " video games loaded successfully.";
+
+            } catch (error) {
+                status.textContent =
+                    "Unable to display the collection. Please check the JSON file.";
+
+                console.error(error);
+            }
+        }
+
+        loadGames();
+    </script>
+
+</body>
+</html>
